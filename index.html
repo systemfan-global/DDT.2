@@ -1,4 +1,4 @@
-<!doctype html>
+<!-- <!doctype html>
 <html lang="vi">
 <head>
 <meta charset="utf-8">
@@ -997,165 +997,165 @@ $('logoBtn').addEventListener('click', () => $('logoFile').click());$('logoDel')
     return new Blob(parts, { type: 'application/pdf' });
   }
 
-//   /* ---- ZIP (không nén) ---- */
-//   const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
-//   const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
-//   function zip(files){
-//     const u8 = s => new TextEncoder().encode(s), out = [], cen = []; let off = 0;
-//     const dt = new Date(), time = (dt.getHours() << 11) | (dt.getMinutes() << 5) | (dt.getSeconds() >> 1),
-//       date = ((dt.getFullYear() - 1980) << 9) | ((dt.getMonth() + 1) << 5) | dt.getDate();
-//     const mk = (n, f) => { const b = new Uint8Array(n); const v = new DataView(b.buffer); f(v); return b; };
-//     for (const f of files){
-//       const nm = u8(f.name), crc = crc32(f.bytes), sz = f.bytes.length;
-//       const lh = mk(30, v => { v.setUint32(0, 0x04034b50, true); v.setUint16(4, 20, true); v.setUint16(6, 0x0800, true); v.setUint16(8, 0, true);
-//         v.setUint16(10, time, true); v.setUint16(12, date, true); v.setUint32(14, crc, true); v.setUint32(18, sz, true); v.setUint32(22, sz, true); v.setUint16(26, nm.length, true); });
-//       out.push(lh, nm, f.bytes);
-//       cen.push(mk(46, v => { v.setUint32(0, 0x02014b50, true); v.setUint16(4, 20, true); v.setUint16(6, 20, true); v.setUint16(8, 0x0800, true); v.setUint16(10, 0, true);
-//         v.setUint16(12, time, true); v.setUint16(14, date, true); v.setUint32(16, crc, true); v.setUint32(20, sz, true); v.setUint32(24, sz, true); v.setUint16(28, nm.length, true); v.setUint32(42, off, true); }), nm);
-//       off += 30 + nm.length + sz;
-//     }
-//     let cl = 0; cen.forEach(b => cl += b.length);
-//     const end = mk(22, v => { v.setUint32(0, 0x06054b50, true); v.setUint16(8, files.length, true); v.setUint16(10, files.length, true); v.setUint32(12, cl, true); v.setUint32(16, off, true); });
-//     return new Blob([...out, ...cen, end], { type: 'application/zip' });
-//   }
+  /* ---- ZIP (không nén) ---- */
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  function zip(files){
+    const u8 = s => new TextEncoder().encode(s), out = [], cen = []; let off = 0;
+    const dt = new Date(), time = (dt.getHours() << 11) | (dt.getMinutes() << 5) | (dt.getSeconds() >> 1),
+      date = ((dt.getFullYear() - 1980) << 9) | ((dt.getMonth() + 1) << 5) | dt.getDate();
+    const mk = (n, f) => { const b = new Uint8Array(n); const v = new DataView(b.buffer); f(v); return b; };
+    for (const f of files){
+      const nm = u8(f.name), crc = crc32(f.bytes), sz = f.bytes.length;
+      const lh = mk(30, v => { v.setUint32(0, 0x04034b50, true); v.setUint16(4, 20, true); v.setUint16(6, 0x0800, true); v.setUint16(8, 0, true);
+        v.setUint16(10, time, true); v.setUint16(12, date, true); v.setUint32(14, crc, true); v.setUint32(18, sz, true); v.setUint32(22, sz, true); v.setUint16(26, nm.length, true); });
+      out.push(lh, nm, f.bytes);
+      cen.push(mk(46, v => { v.setUint32(0, 0x02014b50, true); v.setUint16(4, 20, true); v.setUint16(6, 20, true); v.setUint16(8, 0x0800, true); v.setUint16(10, 0, true);
+        v.setUint16(12, time, true); v.setUint16(14, date, true); v.setUint32(16, crc, true); v.setUint32(20, sz, true); v.setUint32(24, sz, true); v.setUint16(28, nm.length, true); v.setUint32(42, off, true); }), nm);
+      off += 30 + nm.length + sz;
+    }
+    let cl = 0; cen.forEach(b => cl += b.length);
+    const end = mk(22, v => { v.setUint32(0, 0x06054b50, true); v.setUint16(8, files.length, true); v.setUint16(10, files.length, true); v.setUint32(12, cl, true); v.setUint32(16, off, true); });
+    return new Blob([...out, ...cen, end], { type: 'application/zip' });
+  }
 
-//   /* ---- logo -> JPEG bytes ---- */
-//   const FALLBACK_LOGO = { w: 500, h: 336, b: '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HXLEzlT9mtupd0tc3Ar1HwkvK15lpC/vhXp/hPqtB6+Ur30z23waOY6+gvAi8x18++DTzHX0D4JbZGp9q9ChufsGXdD0+1mBxzWhE3GK5O/8R6b4a0uXUdXv7fTbCIZkubqQIi+2T1PsOa8B8fftlLcO+n+A7Pzz906xfxkJ9Y4jyfq+B7V6Eq0KavJns4jMMPg1++lq9l1fy/pH0v4n8YaN4N043us6hDYQfwmRvmc+iqOWPsBXhnin9o3UPEEj2nhi2bTrU8G+uFBmYf7K9F/HJ+leBRzar4u1Q6jrN9catevzmuH3ED0A6KPYYFek+F/DuSnyVxSxE6jtHRHjvMa2Ldqa5Y/j/X9XNbQtJuNRujdXUklzcSHLyzMWZj7k1654T8Nbiny8Vn+FPDRYp8lepadYJYwBQPmxzXRSp9WethcPbVk1rbLaxBFH1qaiiu09fYKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD/2Q==' };   // logo System Fan dự phòng khi trình duyệt chặn đọc ảnh (file://)
-//   let logoCache = { src: null, val: null };
-//   async function getLogo(){
-//     const img = $('logoImg');
-//     if (img.hidden || !img.getAttribute('src')) return { logo: null };
-//     try { if (!img.complete) await img.decode(); } catch (e) {}
-//     if (!img.naturalWidth) return { logo: null };
-//     const src = img.src;
-//     if (logoCache.src === src) return { logo: logoCache.val };
-//     let val = null, warn = '';
-//     try {
-//       const m = /^data:image\/jpe?g;base64,(.*)$/.exec(src);
-//       const nw = img.naturalWidth, nh = img.naturalHeight;
-//       if (m && nw){ const bin = atob(m[1]), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); val = { bytes: b, w: nw, h: nh }; }
-//       else {
-//         if (!img.complete) await img.decode();
-//         const k = Math.min(1, 800 / img.naturalWidth), c = document.createElement('canvas');
-//         c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-//         const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
-//         const url = c.toDataURL('image/jpeg', .92), bin = atob(url.split(',')[1]), b = new Uint8Array(bin.length);
-//         for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
-//         val = { bytes: b, w: c.width, h: c.height };
-//       }
-//     } catch (e) {
-//       try { const bin = atob(FALLBACK_LOGO.b), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); val = { bytes: b, w: FALLBACK_LOGO.w, h: FALLBACK_LOGO.h }; } catch (e2) { val = null; }
-//       if (!val) warn = 'Trình duyệt chặn đọc logo khi mở file trực tiếp (file://), nên PDF lưu ra chưa có logo. Bấm "Chọn logo" để tải logo lên, hoặc chạy trang qua máy chủ web (http).';
-//     }
-//     logoCache = { src, val };
-//     return { logo: val, warn };
-//   }
+  /* ---- logo -> JPEG bytes ---- */
+  const FALLBACK_LOGO = { w: 500, h: 336, b: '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HXLEzlT9mtupd0tc3Ar1HwkvK15lpC/vhXp/hPqtB6+Ur30z23waOY6+gvAi8x18++DTzHX0D4JbZGp9q9ChufsGXdD0+1mBxzWhE3GK5O/8R6b4a0uXUdXv7fTbCIZkubqQIi+2T1PsOa8B8fftlLcO+n+A7Pzz906xfxkJ9Y4jyfq+B7V6Eq0KavJns4jMMPg1++lq9l1fy/pH0v4n8YaN4N043us6hDYQfwmRvmc+iqOWPsBXhnin9o3UPEEj2nhi2bTrU8G+uFBmYf7K9F/HJ+leBRzar4u1Q6jrN9catevzmuH3ED0A6KPYYFek+F/DuSnyVxSxE6jtHRHjvMa2Ldqa5Y/j/X9XNbQtJuNRujdXUklzcSHLyzMWZj7k1654T8Nbiny8Vn+FPDRYp8lepadYJYwBQPmxzXRSp9WethcPbVk1rbLaxBFH1qaiiu09fYKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD/2Q==' };   // logo System Fan dự phòng khi trình duyệt chặn đọc ảnh (file://)
+  let logoCache = { src: null, val: null };
+  async function getLogo(){
+    const img = $('logoImg');
+    if (img.hidden || !img.getAttribute('src')) return { logo: null };
+    try { if (!img.complete) await img.decode(); } catch (e) {}
+    if (!img.naturalWidth) return { logo: null };
+    const src = img.src;
+    if (logoCache.src === src) return { logo: logoCache.val };
+    let val = null, warn = '';
+    try {
+      const m = /^data:image\/jpe?g;base64,(.*)$/.exec(src);
+      const nw = img.naturalWidth, nh = img.naturalHeight;
+      if (m && nw){ const bin = atob(m[1]), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); val = { bytes: b, w: nw, h: nh }; }
+      else {
+        if (!img.complete) await img.decode();
+        const k = Math.min(1, 800 / img.naturalWidth), c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        const url = c.toDataURL('image/jpeg', .92), bin = atob(url.split(',')[1]), b = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+        val = { bytes: b, w: c.width, h: c.height };
+      }
+    } catch (e) {
+      try { const bin = atob(FALLBACK_LOGO.b), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); val = { bytes: b, w: FALLBACK_LOGO.w, h: FALLBACK_LOGO.h }; } catch (e2) { val = null; }
+      if (!val) warn = 'Trình duyệt chặn đọc logo khi mở file trực tiếp (file://), nên PDF lưu ra chưa có logo. Bấm "Chọn logo" để tải logo lên, hoặc chạy trang qua máy chủ web (http).';
+    }
+    logoCache = { src, val };
+    return { logo: val, warn };
+  }
 
-//   /* ---- thư mục ---- */
-//   const KEY = 'fanFolderV1';
-//   const FIELDS = ['inPrTitle','inPrUnit','inEff','inEff2','inTag','inQ2','inP2','inMotor2','inQ','inP','inPoles','inRpm','inV','inMotor','inModel','inSpeedLabel','inProj','inItem','inQuote','inDate'];
-//   let st = { folder: '', files: [] };
-//   try { const r = JSON.parse(localStorage.getItem(KEY) || 'null'); if (r && Array.isArray(r.files)) st = r; } catch (e) {}
-//   // Tên thư mục mặc định = DDT_ + ngày hôm nay theo giờ máy (không dùng toISOString vì nó tính theo UTC nên có thể lệch 1 ngày).
-//   // Tên mặc định đã lưu từ ngày cũ sẽ tự cập nhật sang hôm nay; tên do người dùng tự đặt thì giữ nguyên.
-//   const _t = new Date(), today = `${_t.getFullYear()}-${String(_t.getMonth() + 1).padStart(2, '0')}-${String(_t.getDate()).padStart(2, '0')}`;
-//   if (!st.folder || /^DDT_\d{4}-\d{2}-\d{2}$/.test(st.folder)) st.folder = 'DDT_' + today;
-//   let saveFail = false;
-//   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); saveFail = false; } catch (e) { saveFail = true; } };
-//   const safe = s => String(s).replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').trim().replace(/[. ]+$/, '') || 'Fan';
-//   const eh = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
-//   const msg = (t, kind) => { const m = $('fdMsg'); m.textContent = t || ''; m.className = 'fd-msg' + (kind ? ' ' + kind : ''); m.hidden = !t; };
-//   let armed = false, armTimer;
+  /* ---- thư mục ---- */
+  const KEY = 'fanFolderV1';
+  const FIELDS = ['inPrTitle','inPrUnit','inEff','inEff2','inTag','inQ2','inP2','inMotor2','inQ','inP','inPoles','inRpm','inV','inMotor','inModel','inSpeedLabel','inProj','inItem','inQuote','inDate'];
+  let st = { folder: '', files: [] };
+  try { const r = JSON.parse(localStorage.getItem(KEY) || 'null'); if (r && Array.isArray(r.files)) st = r; } catch (e) {}
+  // Tên thư mục mặc định = DDT_ + ngày hôm nay theo giờ máy (không dùng toISOString vì nó tính theo UTC nên có thể lệch 1 ngày).
+  // Tên mặc định đã lưu từ ngày cũ sẽ tự cập nhật sang hôm nay; tên do người dùng tự đặt thì giữ nguyên.
+  const _t = new Date(), today = `${_t.getFullYear()}-${String(_t.getMonth() + 1).padStart(2, '0')}-${String(_t.getDate()).padStart(2, '0')}`;
+  if (!st.folder || /^DDT_\d{4}-\d{2}-\d{2}$/.test(st.folder)) st.folder = 'DDT_' + today;
+  let saveFail = false;
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); saveFail = false; } catch (e) { saveFail = true; } };
+  const safe = s => String(s).replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').trim().replace(/[. ]+$/, '') || 'Fan';
+  const eh = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+  const msg = (t, kind) => { const m = $('fdMsg'); m.textContent = t || ''; m.className = 'fd-msg' + (kind ? ' ' + kind : ''); m.hidden = !t; };
+  let armed = false, armTimer;
 
-//   function view(){
-//     $('fdName').value = st.folder;
-//     const n = st.files.length;
-//     $('fdCount').textContent = n ? `${n} file PDF` : '';
-//     $('fdList').innerHTML = n ? st.files.map((f, i) =>
-//       `<li><div class="fd-ico" aria-hidden="true">PDF</div><div class="fd-txt"><b title="${eh(f.name)}.pdf">${eh(f.name)}.pdf</b><small>${eh(f.meta)}</small></div>
-//        <div class="fd-act"><button type="button" data-a="open" data-i="${i}" title="Xem PDF">Xem</button><button type="button" data-a="load" data-i="${i}" title="Nạp lại thông số vào form">Nạp</button><button type="button" data-a="del" data-i="${i}" title="Xoá file này" aria-label="Xoá ${eh(f.name)}">&times;</button></div></li>`).join('')
-//       : '<li class="fd-empty">Chưa có file nào. Nhập thông số rồi bấm <b>Save PDF</b>, file sẽ nằm ở đây.</li>';
-//     $('fdZip').disabled = $('fdMerge').disabled = $('fdClear').disabled = !n;
-//     $('fdClear').textContent = armed ? 'Bấm lần nữa để xoá hết' : 'Xoá tất cả';
-//     $('fdClear').classList.toggle('arm', armed);
-//   }
-//   const disarm = () => { armed = false; clearTimeout(armTimer); };
+  function view(){
+    $('fdName').value = st.folder;
+    const n = st.files.length;
+    $('fdCount').textContent = n ? `${n} file PDF` : '';
+    $('fdList').innerHTML = n ? st.files.map((f, i) =>
+      `<li><div class="fd-ico" aria-hidden="true">PDF</div><div class="fd-txt"><b title="${eh(f.name)}.pdf">${eh(f.name)}.pdf</b><small>${eh(f.meta)}</small></div>
+       <div class="fd-act"><button type="button" data-a="open" data-i="${i}" title="Xem PDF">Xem</button><button type="button" data-a="load" data-i="${i}" title="Nạp lại thông số vào form">Nạp</button><button type="button" data-a="del" data-i="${i}" title="Xoá file này" aria-label="Xoá ${eh(f.name)}">&times;</button></div></li>`).join('')
+      : '<li class="fd-empty">Chưa có file nào. Nhập thông số rồi bấm <b>Save PDF</b>, file sẽ nằm ở đây.</li>';
+    $('fdZip').disabled = $('fdMerge').disabled = $('fdClear').disabled = !n;
+    $('fdClear').textContent = armed ? 'Bấm lần nữa để xoá hết' : 'Xoá tất cả';
+    $('fdClear').classList.toggle('arm', armed);
+  }
+  const disarm = () => { armed = false; clearTimeout(armTimer); };
 
-//   function snapshot(){
-//     const g = id => $(id).textContent;
-//     return { tag: g('shTag'), proj: g('shProj'), item: g('shItem'), quote: g('shQuote'), date: g('shDate'), model: g('shModel'), rpm: g('shRpm'), sub: g('shSub'),
-//       svg1: $('chPower').innerHTML, svg2: $('chPress').innerHTML };
-//   }
-//   function formState(){
-//     const o = {}; FIELDS.forEach(id => { o[id] = $(id).value; });
-//     o.basis = document.querySelector('input[name=basis]:checked').value; return o;
-//   }
+  function snapshot(){
+    const g = id => $(id).textContent;
+    return { tag: g('shTag'), proj: g('shProj'), item: g('shItem'), quote: g('shQuote'), date: g('shDate'), model: g('shModel'), rpm: g('shRpm'), sub: g('shSub'),
+      svg1: $('chPower').innerHTML, svg2: $('chPress').innerHTML };
+  }
+  function formState(){
+    const o = {}; FIELDS.forEach(id => { o[id] = $(id).value; });
+    o.basis = document.querySelector('input[name=basis]:checked').value; return o;
+  }
 
-//   async function savePdf(){
-//     clearTimeout(timer); render();
-//     if (!last){ msg('Chưa đủ thông số hợp lệ để lưu. Hãy nhập lưu lượng, áp suất và tốc độ lớn hơn 0.', 'warn'); return; }
-//     let base = safe(last.model), name = base, k = 2;
-//     while (st.files.some(f => f.name.toLowerCase() === name.toLowerCase())) name = base + '_' + (k++);
-//     const i = last.i;
-//     const meta = `${last.dual ? '2 điểm · ' : ''}${Math.round(i.Qh)} m³/h · ${Math.round(i.P)} Pa · ${last.mot.chosen} kW · ${$('shRpm').textContent || Math.round(i.rpm) + ' Rpm'}`;
-//     st.files.push({ id: Date.now() + '_' + Math.random().toString(36).slice(2, 6), name, meta, snap: snapshot(), form: formState() });
-//     disarm(); persist(); view();
-//     msg(saveFail ? `Đã thêm ${name}.pdf vào thư mục. Bộ nhớ trình duyệt đầy nên danh sách sẽ mất khi tải lại trang, hãy Export folder sớm.` : `Đã thêm ${name}.pdf vào thư mục.`, saveFail ? 'warn' : 'ok');
-//     const li = $('fdList').lastElementChild; if (li && li.scrollIntoView) li.scrollIntoView({ block: 'nearest' });
-//   }
+  async function savePdf(){
+    clearTimeout(timer); render();
+    if (!last){ msg('Chưa đủ thông số hợp lệ để lưu. Hãy nhập lưu lượng, áp suất và tốc độ lớn hơn 0.', 'warn'); return; }
+    let base = safe(last.model), name = base, k = 2;
+    while (st.files.some(f => f.name.toLowerCase() === name.toLowerCase())) name = base + '_' + (k++);
+    const i = last.i;
+    const meta = `${last.dual ? '2 điểm · ' : ''}${Math.round(i.Qh)} m³/h · ${Math.round(i.P)} Pa · ${last.mot.chosen} kW · ${$('shRpm').textContent || Math.round(i.rpm) + ' Rpm'}`;
+    st.files.push({ id: Date.now() + '_' + Math.random().toString(36).slice(2, 6), name, meta, snap: snapshot(), form: formState() });
+    disarm(); persist(); view();
+    msg(saveFail ? `Đã thêm ${name}.pdf vào thư mục. Bộ nhớ trình duyệt đầy nên danh sách sẽ mất khi tải lại trang, hãy Export folder sớm.` : `Đã thêm ${name}.pdf vào thư mục.`, saveFail ? 'warn' : 'ok');
+    const li = $('fdList').lastElementChild; if (li && li.scrollIntoView) li.scrollIntoView({ block: 'nearest' });
+  }
 
-//   function download(blob, fname){
-//     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click(); a.remove();
-//     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-//   }
-//   async function withLogo(fn){
-//     const { logo, warn } = await getLogo();
-//     if (warn) { msg(warn, 'warn'); $('fdLogo').hidden = false; } else $('fdLogo').hidden = true;
-//     return fn(logo);
-//   }
-//   const bytesOf = async blob => new Uint8Array(await blob.arrayBuffer());
+  function download(blob, fname){
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  async function withLogo(fn){
+    const { logo, warn } = await getLogo();
+    if (warn) { msg(warn, 'warn'); $('fdLogo').hidden = false; } else $('fdLogo').hidden = true;
+    return fn(logo);
+  }
+  const bytesOf = async blob => new Uint8Array(await blob.arrayBuffer());
 
-//   /* ---- xoá cả thư mục ---- */
-//   function trashFolder(){ st.files = []; persist(); view(); msg('Đã xoá toàn bộ thư mục.', ''); }
-//   $('btnSave').addEventListener('click', savePdf);
-//   $('fdName').addEventListener('input', () => { st.folder = $('fdName').value; persist(); });
-//   $('fdLogo').addEventListener('click', () => $('logoFile').click());
-//   $('fdList').addEventListener('click', async e => {
-//     const b = e.target.closest('button[data-a]'); if (!b) return;
-//     const i = +b.dataset.i, f = st.files[i]; if (!f) return;
-//     if (b.dataset.a === 'del'){ st.files.splice(i, 1); persist(); view(); msg(`Đã xoá ${f.name}.pdf.`, ''); }
-//     else if (b.dataset.a === 'load'){
-//       for (const id of FIELDS) $(id).value = f.form[id] != null ? f.form[id] : (['inPrTitle','inPrUnit','inEff','inEff2','inTag','inQ2','inP2','inMotor2'].includes(id) ? '' : $(id).value);
-//       const r = document.querySelector(`input[name=basis][value=${f.form.basis}]`); if (r) r.checked = true;
-//       clearTimeout(timer); render(); msg(`Đã nạp lại thông số của ${f.name}. Sửa xong bấm Save PDF để thêm bản mới.`, 'ok');
-//     } else {
-//       const win = window.open('', '_blank');
-//       await withLogo(async logo => { const url = URL.createObjectURL(buildPdf([f.snap], logo));
-//         if (win) win.location = url; else download(buildPdf([f.snap], logo), f.name + '.pdf'); });
-//     }
-//   });
-//   $('fdZip').addEventListener('click', () => withLogo(async logo => {
-//     const dir = safe(st.folder), files = [];
-//     for (const f of st.files) files.push({ name: `${dir}/${f.name}.pdf`, bytes: await bytesOf(buildPdf([f.snap], logo)) });
-//     download(zip(files), dir + '.zip'); msg(`Đã xuất ${dir}.zip gồm ${files.length} file PDF.`, 'ok');
-//   }));
-//   $('fdMerge').addEventListener('click', () => withLogo(async logo => {
-//     const dir = safe(st.folder); download(buildPdf(st.files.map(f => f.snap), logo), dir + '.pdf');
-//     msg(`Đã xuất ${dir}.pdf gồm ${st.files.length} trang.`, 'ok');
-//   }));
-//   $('fdClear').addEventListener('click', () => {
-//     if (!armed){ armed = true; armTimer = setTimeout(() => { armed = false; view(); }, 4000); view(); return; }
-//     disarm(); view(); trashFolder();
-//   });
-//   $('logoFile').addEventListener('change', () => { logoCache = { src: null, val: null }; setTimeout(() => { $('fdLogo').hidden = true; }, 0); });
-//   $('logoDel').addEventListener('click', () => { logoCache = { src: null, val: null }; });
+  /* ---- xoá cả thư mục ---- */
+  function trashFolder(){ st.files = []; persist(); view(); msg('Đã xoá toàn bộ thư mục.', ''); }
+  $('btnSave').addEventListener('click', savePdf);
+  $('fdName').addEventListener('input', () => { st.folder = $('fdName').value; persist(); });
+  $('fdLogo').addEventListener('click', () => $('logoFile').click());
+  $('fdList').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-a]'); if (!b) return;
+    const i = +b.dataset.i, f = st.files[i]; if (!f) return;
+    if (b.dataset.a === 'del'){ st.files.splice(i, 1); persist(); view(); msg(`Đã xoá ${f.name}.pdf.`, ''); }
+    else if (b.dataset.a === 'load'){
+      for (const id of FIELDS) $(id).value = f.form[id] != null ? f.form[id] : (['inPrTitle','inPrUnit','inEff','inEff2','inTag','inQ2','inP2','inMotor2'].includes(id) ? '' : $(id).value);
+      const r = document.querySelector(`input[name=basis][value=${f.form.basis}]`); if (r) r.checked = true;
+      clearTimeout(timer); render(); msg(`Đã nạp lại thông số của ${f.name}. Sửa xong bấm Save PDF để thêm bản mới.`, 'ok');
+    } else {
+      const win = window.open('', '_blank');
+      await withLogo(async logo => { const url = URL.createObjectURL(buildPdf([f.snap], logo));
+        if (win) win.location = url; else download(buildPdf([f.snap], logo), f.name + '.pdf'); });
+    }
+  });
+  $('fdZip').addEventListener('click', () => withLogo(async logo => {
+    const dir = safe(st.folder), files = [];
+    for (const f of st.files) files.push({ name: `${dir}/${f.name}.pdf`, bytes: await bytesOf(buildPdf([f.snap], logo)) });
+    download(zip(files), dir + '.zip'); msg(`Đã xuất ${dir}.zip gồm ${files.length} file PDF.`, 'ok');
+  }));
+  $('fdMerge').addEventListener('click', () => withLogo(async logo => {
+    const dir = safe(st.folder); download(buildPdf(st.files.map(f => f.snap), logo), dir + '.pdf');
+    msg(`Đã xuất ${dir}.pdf gồm ${st.files.length} trang.`, 'ok');
+  }));
+  $('fdClear').addEventListener('click', () => {
+    if (!armed){ armed = true; armTimer = setTimeout(() => { armed = false; view(); }, 4000); view(); return; }
+    disarm(); view(); trashFolder();
+  });
+  $('logoFile').addEventListener('change', () => { logoCache = { src: null, val: null }; setTimeout(() => { $('fdLogo').hidden = true; }, 0); });
+  $('logoDel').addEventListener('click', () => { logoCache = { src: null, val: null }; });
 
-//   window.__fanPdf = { buildPdf, zip, getLogo, state: () => st };   // phục vụ kiểm thử
-//   view();
-// })();
+  window.__fanPdf = { buildPdf, zip, getLogo, state: () => st };   // phục vụ kiểm thử
+  view();
+})();
 
-// try { if (matchMedia('(prefers-reduced-motion:reduce)').matches) $('bgSvg').pauseAnimations(); } catch (e) {}
-// render();
-// </script>
-// </body>
-// </html>
+try { if (matchMedia('(prefers-reduced-motion:reduce)').matches) $('bgSvg').pauseAnimations(); } catch (e) {}
+render();
+</script>
+</body>
+</html> -->
