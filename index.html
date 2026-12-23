@@ -117,6 +117,12 @@ details .fld{margin-top:8px}
 .fd-count{font-size:12px;color:var(--muted);white-space:nowrap}
 .fd-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .fd-list li{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:6px;padding:7px 8px;background:var(--field)}
+.fd-list li[data-i]{cursor:grab;user-select:none;-webkit-user-select:none}
+.fd-grip{flex:none;width:12px;color:var(--muted);font-size:14px;letter-spacing:-3px;text-align:center;touch-action:none}
+.fd-list{position:relative}
+.fd-list.is-sorting li:not(.dragging){transition:transform .18s ease}
+.fd-list li.dragging{position:relative;z-index:5;cursor:grabbing;border-color:var(--accent);background:var(--panel);box-shadow:0 10px 24px rgba(0,0,0,.28);transition:none}
+.fd-slot{position:absolute;left:0;right:0;border:2px dashed var(--accent);border-radius:6px;background:color-mix(in srgb,var(--accent) 12%,transparent);pointer-events:none;transition:top .18s ease;z-index:1}
 .fd-ico{flex:none;width:30px;height:34px;border-radius:3px;background:var(--accent);color:var(--accent-fg);font:700 9px/34px var(--font-ui);text-align:center}
 .fd-txt{min-width:0;flex:1}
 .fd-txt b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -246,6 +252,11 @@ details .fld{margin-top:8px}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
     Export PDF
   </button>
+    <button class="btn alt" id="btnXls" type="button" title="Chọn file Excel (Model, Lưu lượng, Áp suất, Tốc độ, Công suất) để tự vẽ và lưu PDF theo thứ tự dòng">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+    Nhập Excel
+  </button>
+  <input id="xlsFile" type="file" accept=".xlsx,.xls,.csv" hidden>
   </div>
 </header>
 
@@ -259,7 +270,7 @@ details .fld{margin-top:8px}
       <label class="fld"><span>Chữ biểu đồ áp suất (dòng 1)</span><div class="inp"><input id="inPrTitle" type="text" placeholder="Fan Static Pressure" value=""></div></label>
       <label class="fld"><span>Chữ biểu đồ áp suất (dòng 2)</span><div class="inp"><input id="inPrUnit" type="text" placeholder="Pa" value=""></div></label>
       <label class="fld"><span>Tốc độ hiển thị</span><div class="inp"><input id="inSpeedLabel" type="text" list="speedList" placeholder="Để trống = không in" value="">
-        <datalist id="speedList"><option value="4P"><option value="6P"><option value="4P/6P"><option value="1460 Rpm"><option value="970 Rpm"><option value="1460/970 Rpm"></datalist></div></label>
+        <datalist id="speedList"><option value="4P"><option value="6P"><option value="4P/6P"><option value="1460"><option value="970"><option value="1460/970 Rpm"></datalist></div></label>
       <label class="fld"><span>Dự án</span><div class="inp"><input id="inProj" type="text" value="Fan Selection"></div></label>
       <label class="fld"><span>Mã hàng</span><div class="inp"><input id="inItem" type="text" value="Temp 1"></div></label>
       <label class="fld"><span>Báo giá</span><div class="inp"><input id="inQuote" type="text" value="Temp"></div></label>
@@ -268,9 +279,10 @@ details .fld{margin-top:8px}
 
     <fieldset>
       <legend>Điểm làm việc 1</legend>
-      <label class="fld"><span>Lưu lượng 1</span><div class="inp"><input id="inQ" type="number" inputmode="decimal" min="1" step="any" value="15000"><em>m³/h</em></div></label>
-      <label class="fld"><span>Áp suất 1</span><div class="inp"><input id="inP" type="number" inputmode="decimal" min="1" step="any" value="300"><em>Pa</em></div></label>
-      <label class="fld"><span>Công suất động cơ 1</span><div class="inp"><input id="inMotor" type="number" inputmode="decimal" min="0" step="any" placeholder="Tự chọn"><em>kW</em></div></label>
+      <label class="fld"><span>Lưu lượng 1</span><div class="inp"><input id="inQ" type="number" inputmode="decimal" min="1" step="any" placeholder="Nhập số" autocomplete="off"><em>m³/h</em></div></label>
+      <label class="fld"><span>Áp suất 1</span><div class="inp"><input id="inP" type="number" inputmode="decimal" min="1" step="any" placeholder="Nhập số" autocomplete="off"><em>Pa</em></div></label>
+      <label class="fld"><span>Công suất động cơ 1</span><div class="inp"><input id="inMotor" type="number" inputmode="decimal" min="0" step="any" placeholder="Nhập kW" autocomplete="off"><em>kW</em></div></label>
+      <label class="fld" title="Bật: đường công suất vẽ theo công suất quạt thực sự hấp thụ (tính từ lưu lượng, áp suất), nên áp suất khác thì đường khác. Tắt: co đường theo kW động cơ nhập tay."><span>Vẽ công suất hấp thụ thực</span><div class="inp" style="justify-content:flex-end"><input id="inTrue" type="checkbox" checked style="width:auto;flex:none"></div></label>
       <label class="fld"><span>Hiệu suất điểm 1</span><div class="inp"><input id="inEff" type="number" inputmode="decimal" min="10" max="95" step="any" placeholder="Để trống = không vẽ Eff"><em>%</em></div></label>
       <div class="seg" role="radiogroup" aria-label="Loại áp suất nhập vào">
         <label><input type="radio" name="basis" value="static" checked><span>Áp suất tĩnh</span></label>
@@ -283,7 +295,7 @@ details .fld{margin-top:8px}
       <legend>Điểm làm việc 2 (tuỳ chọn)</legend>
       <label class="fld"><span>Lưu lượng 2</span><div class="inp"><input id="inQ2" type="number" inputmode="decimal" min="1" step="any" placeholder="Để trống = 1 điểm"><em>m³/h</em></div></label>
       <label class="fld"><span>Áp suất 2</span><div class="inp"><input id="inP2" type="number" inputmode="decimal" min="1" step="any"><em>Pa</em></div></label>
-      <label class="fld"><span>Công suất động cơ 2</span><div class="inp"><input id="inMotor2" type="number" inputmode="decimal" min="0" step="any" placeholder="Tự chọn"><em>kW</em></div></label>
+      <label class="fld"><span>Công suất động cơ 2</span><div class="inp"><input id="inMotor2" type="number" inputmode="decimal" min="0" step="any" placeholder="Nhập kW" autocomplete="off"><em>kW</em></div></label>
       <label class="fld"><span>Hiệu suất điểm 2</span><div class="inp"><input id="inEff2" type="number" inputmode="decimal" min="10" max="95" step="any" placeholder="Để trống = không vẽ Eff"><em>%</em></div></label>
       <p class="hint" id="duty2Info">Cùng một quạt, điểm 2 dùng tốc độ khác (tự tính theo định luật quạt) nên vẽ thêm 1 đường đặc tính.</p>
     </fieldset>
@@ -521,14 +533,14 @@ function chart(c){
   const x = sx(i * c.xstep);
   o += `<line x1="${x.toFixed(1)}" y1="${T}" x2="${x.toFixed(1)}" y2="${T+ih}" stroke="${K}" stroke-width=".5"/>`;
   // Bỏ qua vẽ nhãn số 0 ở vạch đầu tiên của trục X
-  if (i > 0) {
+  if (i > 0 && !c.noX) {
     o += `<text x="${x.toFixed(1)}" y="${T+ih+14}" text-anchor="middle">${tick(i * c.xstep / c.xdiv)}</text>`;
   }
 }
   for (let j = 0; j <= ny; j++){
     const y = sy(j * c.ystep);
     o += `<line x1="${L}" y1="${y.toFixed(1)}" x2="${L+iw}" y2="${y.toFixed(1)}" stroke="${K}" stroke-width=".5"/>`;
-    o += `<text x="${L-6}" y="${(y+3.5).toFixed(1)}" text-anchor="end">${tick(j * c.ystep)}</text>`;
+    if (!c.noY) o += `<text x="${L-6}" y="${(y+3.5).toFixed(1)}" text-anchor="end">${tick(j * c.ystep)}</text>`;
   }
   for (const s of c.series){
     const d = s.pts.map((p, i) => (i ? 'L' : 'M') + sx(p[0]).toFixed(1) + ' ' + sy(p[1]).toFixed(1)).join('');
@@ -596,10 +608,40 @@ function chart(c){
   o += `<rect x="${L+3}" y="${(ly-12).toFixed(1)}" width="${tw.toFixed(1)}" height="29" fill="#fff"/>`;
   o += `<text class="tt" x="${L+8}" y="${ly.toFixed(1)}">${c.title}</text><text class="tt" x="${L+8}" y="${(ly+12).toFixed(1)}">${c.unit}</text>`;
   if (c.xTitle) o += `<text x="${(L+iw/2).toFixed(1)}" y="${H-8}" text-anchor="middle">${c.xTitle}</text>`;
+  const gd = (a, b) => `<path d="M${a}L${b}" fill="none" stroke="${K}" stroke-width="1.1" stroke-dasharray="6 3"/>`;
+  if (c.vx){ const x = sx(c.vx).toFixed(1); o += gd(`${x} ${T}`, `${x} ${T+ih}`); }
+  if (c.hy){ const y = sy(c.hy).toFixed(1); o += gd(`${L} ${y}`, `${L+iw} ${y}`); }
   return o + '</svg>';
 }
 
 let last = null;
+let kwHas = [false, false];
+let hide2 = false;                        // điểm 2 mới có 1 số: không chấm điểm, không vẽ đường hệ thống 2
+let soloHas = null;                       // null = đã đủ lưu lượng và áp suất
+function solochart(c){
+  const h = soloHas;
+  if (hide2 && c.markers.length > 1){
+    c.markers = c.markers.slice(0, 1);
+    if (c.id === 2) c.series = c.series.filter((_, n) => n !== 1);
+  }
+  if (h){
+    const power = c.id === 1;
+    const draw = power ? h.k : (h.q || h.p);
+    c.markers = []; c.eff = null;
+    c.noX = !h.q; c.noY = power ? !h.k : !h.p;
+    c.series = draw ? c.series.slice(power ? 0 : (c.series.length > 2 || (hide2 && c.series.length === 3) ? c.series.length - 2 : c.series.length - 1)) : [];
+  }
+  if (c.id === 1){                        // đường công suất chỉ vẽ khi đã nhập kW
+    c.series = c.series.filter((_, n) => kwHas[n]);
+    c.markers = c.markers.filter((_, n) => kwHas[n]);
+    if (!c.series.length) c.noY = true;
+  }
+  if (c.id === 2 && h && !h.p){ c.ymax = 100; c.ystep = 10; c.noY = false;
+    const top = Math.max(0, ...c.series.flatMap(x => x.pts.map(q => q[1])));    // co đường cong cho vừa thang 0–100
+    if (top > 0) c.series = c.series.map(x => ({ ...x, pts: x.pts.map(q => [q[0], q[1] * 92 / top]) }));
+  }
+  return chart(c);
+}
 function readInputs(){
   const v = id => $(id).value.trim();
   const opt = id => v(id) === '' ? null : +v(id);
@@ -616,13 +658,56 @@ function setNotes(list){
   $('notes').innerHTML = list.length ? list.map(n => `<li class="${n.t}">${n.h}</li>`).join('') : '<li class="empty"></li>';
 }
 
+function renderPartial(i){
+  const use2 = !(i.Qh > 0) && !(i.P > 0);
+  const q = (use2 ? i.Qh2 : i.Qh) || 0, p = (use2 ? i.P2 : i.P) || 0, kw = (use2 ? i.motor || i.motor2 : i.motor) || 0;
+  const esc2 = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const ax = q ? niceFine(q * 1.3, 14) : { max:20, step:1 };
+  const ayP = kw ? niceAxis(kw * 1.3, 12, true) : { max:10, step:1 };
+  const ayPr = p ? niceFine(p * 1.4, 12) : { max:100, step:10 };
+  const xdiv = q && ax.max >= 5000 ? 1000 : 1;
+  const dash = (a, b) => `<path d="M${a}L${b}" fill="none" stroke="var(--s-ink)" stroke-width="1.1" stroke-dasharray="6 3"/>`;
+  const draw = (c, y) => {
+    const h = c.h - 8 - (c.xTitle ? 46 : 24);
+    let extra = '';
+    if (q){ const x = (q / c.xmax * 640).toFixed(1); extra += dash(`${x} 8`, `${x} ${8+h}`); }
+    if (y){ const py = (8 + h - y / c.ymax * h).toFixed(1); extra += dash(`0 ${py}`, `640 ${py}`); }
+    return chart(c).replace('</svg>', extra + '</svg>');
+  };
+  const base = { xmax:ax.max, xstep:ax.step, xdiv, noX:!q, series:[] };
+  $('chPower').innerHTML = draw({ ...base, id:1, h:336, ymax:ayP.max, ystep:ayP.step, noY:!kw, labelAt:.22, title:'Fan Power', unit:'kW', aria:'Biểu đồ công suất' }, kw);
+  $('chPress').innerHTML = draw({ ...base, id:2, h:440, ymax:ayPr.max, ystep:ayPr.step, labelAt:.38,
+    xTitle: xdiv === 1000 ? 'Volume Flow M3/HR X 1000' : 'Volume Flow M3/HR',
+    title: esc2(i.prTitle || (i.basis === 'static' ? 'Fan Static Pressure' : 'Fan Total Pressure')), unit: esc2(i.prUnit || 'Pa'), aria:'Biểu đồ áp suất' }, p);
+  for (const [to, from] of [['shProj','inProj'],['shItem','inItem'],['shQuote','inQuote'],['shDate','inDate']]) $(to).textContent = $(from).value;
+  $('shTag').textContent = i.tag; $('shTagBox').hidden = !i.tag;
+  $('shModel').textContent = i.modelCustom; $('shRpm').textContent = i.speedCustom;
+  const parts = [q && `${Math.round(q)} M3/HR`, p && `${p} PA`].filter(Boolean).join(' @ ');
+  $('shSub').textContent = 'Duty : ' + [parts, kw && `Fan: ${kw} kW`].filter(Boolean).join(' @ ');
+  $('result').innerHTML = ''; $('duty2Info').textContent = '';
+}
+
 function render(){
   last = null;
   const i = readInputs(), notes = [];
+  if (!(i.Qh > 0) && !(i.P > 0) && !(i.motor > 0) && (i.Qh2 > 0 || i.P2 > 0 || i.motor2 > 0)){
+    i.Qh = i.Qh2; i.P = i.P2; i.motor = i.motor2; i.Qh2 = i.P2 = null;
+  }
+  const hasQ = i.Qh > 0, hasP = i.P > 0, hasK = i.motor > 0;
+  const solo = !(hasQ && hasP) && (hasQ || hasP || hasK);
+  if (solo){ if (!hasQ) i.Qh = 15000; if (!hasP) i.P = 300; }
   if (!(i.Qh > 0) || !(i.P > 0) || !(i.rpm > 0) || !Number.isFinite(i.T) || i.T < -50 || i.T > 250){
-    setNotes([{ t:'warn', h:'Nhập lưu lượng, áp suất và tốc độ lớn hơn 0, nhiệt độ trong khoảng −50 đến 250 °C.' }]);
+    renderPartial(i);
+    setNotes([{ t:'info', h:'Nhập số nào thì biểu đồ hiện đường gióng của số đó. Đường đặc tính cần cả lưu lượng và áp suất.' }]);
     return;
   }
+  soloHas = solo ? { q: hasQ, p: hasP, k: hasK } : null;
+  kwHas = [i.motor > 0, i.motor2 > 0];
+  const q2In = i.Qh2 > 0 ? i.Qh2 : 0, p2In = i.P2 > 0 ? i.P2 : 0;
+  let est2 = false;
+  if (q2In && !p2In){ i.P2 = i.P * (q2In / i.Qh) ** 2; est2 = true; }
+  else if (p2In && !q2In){ i.Qh2 = i.Qh * Math.sqrt(p2In / i.P); est2 = true; }
+  hide2 = est2;
   const rho = airDensity(i.T, i.alt);
   const a = { Q: i.Qh / 3600, P: i.P, basis: i.basis, n: i.rpm, rho, Dman: i.Dman };
   const best = selectBest(a), f = best.fan, op = best.op;
@@ -641,11 +726,13 @@ function render(){
     // hai bên đỉnh co giãn theo trục lưu lượng nên không bao giờ vượt quá kW nhập.
     // Quạt thực tế không chạy tới đỉnh công suất động cơ: đỉnh đường công suất vẽ ở ~88% (động cơ nhỏ ~5 kW) đến ~92% (động cơ lớn ~30 kW) của kW nhập
     const loadF = Math.min(0.95, Math.max(0.8, 0.84 + 0.055 * Math.log10(Math.max(0.1, mot.chosen))));
-    const pkKW = mot.manual ? mot.chosen * loadF : mot.chosen;
-    const kPow = mot.manual ? pkKW / (op.P / eDrive / 1000) : 1;
+    // Ô "công suất hấp thụ thực": vẽ đúng công suất tính được tại điểm làm việc, không co đường theo kW động cơ nhập tay
+    const scaled = mot.manual && !$('inTrue').checked;
+    const pkKW = scaled ? mot.chosen * loadF : (mot.manual ? peakW / eDrive / 1000 : mot.chosen);
+    const kPow = scaled ? pkKW / (op.P / eDrive / 1000) : 1;
     const xOpM = op.Q / fan.Qref, canMap = xOpM > 0.05 && xOpM < XMAX - 0.02;
     const toMotor = p => {                                   // công suất động cơ tại từng lưu lượng, kW
-      if (!mot.manual) return p.P / eDrive / 1000;
+      if (!scaled) return p.P / eDrive / 1000;
       if (!canMap) return Math.min(p.P / eDrive / 1000 * kPow, pkKW);
       const x = p.Q / fan.Qref;
       // Co giãn trục lưu lượng quanh điểm làm việc, GIỚI HẠN hệ số co giãn (trái tối đa 1,5; phải tối đa 1)
@@ -668,11 +755,12 @@ function render(){
       const x2 = opA.Q / f.Qref;
       info2 = `Điểm 2: tốc độ quạt tự tính ≈ ${Math.round(n2)} rpm.` + (x2 < .55 ? ' Cảnh báo: điểm 2 nằm gần vùng stall của quạt.' : x2 > 1.45 ? ' Cảnh báo: điểm 2 nằm sát cuối đường đặc tính, hiệu suất thấp.' : '');
     } else info2 = 'Điểm 2 nằm ngoài khả năng của quạt đã chọn, hãy kiểm tra lại thông số.';
-  } else if (i.Qh2 > 0 || i.P2 > 0) info2 = 'Nhập đủ cả lưu lượng 2 và áp suất 2 để vẽ điểm làm việc 2.';
+  } else if (i.Qh2 > 0 || i.P2 > 0) info2 = 'Điểm 2 mới có một số nên chỉ hiện đường gióng. Nhập đủ lưu lượng 2 và áp suất 2 để vẽ đường đặc tính.';
   $('duty2Info').textContent = info2 || 'Cùng một quạt, điểm 2 dùng tốc độ khác (tự tính theo định luật quạt) nên vẽ thêm 1 đường đặc tính.';
   const cs = C2 ? [C1, C2] : [C1];
   const mot = C1.mot;
 
+  const q2 = 0, p2 = 0;
   const ayP = niceAxis(Math.max(...cs.map(c => c.mot.manual ? c.pkKW : c.peakW / eDrive / 1000)) * 1.08, 12, true);
   // Đường hiệu suất: xuất phát 5% tại lưu lượng 0, đi qua đúng hiệu suất nhập (hoặc tự tính) tại điểm làm việc
   const effIn = [i.eff1, i.eff2];
@@ -693,7 +781,7 @@ function render(){
   };
   const effPeak = Math.max(0, ...cs.flatMap((c, k) => effOn[k] ? effCurve(c, k, c.pts.map(p => p.Q)) : []));
   const effMax = effPeak <= 80.5 ? 80 : 100;
-  const ayPr = niceFine(Math.max(...cs.flatMap(c => c.pts.map(pf))) * 1.05, effMax > 80 ? 14 : 12);   // nhiều hàng ngang hơn để thang Eff 10%/hàng có chỗ trống phía trên
+  const ayPr = niceFine(Math.max(...cs.flatMap(c => c.pts.map(pf)), p2) * 1.05, effMax > 80 ? 14 : 12);   // nhiều hàng ngang hơn để thang Eff 10%/hàng có chỗ trống phía trên
   // Thang hiệu suất bám theo lưới ngang: mỗi hàng ngang = 10% (hoặc 20% nếu lưới quá ít hàng); số hiệu suất lớn nhất (80/100) có thể nằm giữa chừng, phần lưới còn lại bỏ trống
   const effPerRow = Math.round(ayPr.max / ayPr.step) >= effMax / 10 ? 10 : 20;
   // Cắt đuôi đường cong: dừng khi áp suất còn ~3% thang đo, không vẽ bò dọc đáy khung (như ảnh mẫu)
@@ -703,7 +791,7 @@ function render(){
     for (let k = 1; k < c.pts.length; k++){ if (pf(c.pts[k]) <= CUT_Y * ayPr.max){ kEnd = k; break; } }
     c.draw = c.pts.slice(0, kEnd + 1);
   }
-  const Qendh = Math.max(...cs.map(c => c.draw[c.draw.length - 1].Q * 3600));
+  const Qendh = Math.max(q2, ...cs.map(c => c.draw[c.draw.length - 1].Q * 3600));
   const END_FILL = 0.93;                   // đường cong chiếm tối đa 93% chiều ngang, phần còn lại để trống bên phải
   const ax = niceFine(Qendh / END_FILL, 14);   // số cột mong muốn của trục lưu lượng
   const xdiv = ax.max >= 5000 ? 1000 : 1;
@@ -743,7 +831,7 @@ function render(){
     const a = pts[j - 1], b = pts[j], u = (q0h - a[0]) / (b[0] - a[0]);   // nội suy đúng tại q0h
     return [[q0h, a[1] + (b[1] - a[1]) * u]].concat(pts.slice(j));
   };
-  $('chPower').innerHTML = chart({ id:1, h:336, xmax:ax.max, xstep:ax.step, xdiv, ymax:ayP.max, ystep:ayP.step, labelAt:.22,
+  $('chPower').innerHTML = solochart({ id:1, h:336, xmax:ax.max, xstep:ax.step, xdiv, ymax:ayP.max, ystep:ayP.step, labelAt:.22,
     title:'Fan Power', unit:'kW', aria:'Đường công suất theo lưu lượng',
     series: cs.map((c, k) => ({ pts: startOff(c.draw.map(p => [toH(p), c.toMotor(p)]), ayP.max), end: lab(k) })),
     markers: cs.map((c, k) => ({ x: c.op.Q * 3600, y: c.toMotor(c.op), label: '' })) });
@@ -754,7 +842,7 @@ function render(){
     for (let k = 0; k <= 80; k++){ const Q = qEnd * k / 80; pts.push([Q*3600, c.kSys*Q*Q]); }
     return { pts };            // đường hệ thống không ghi số: đã có số ở cuối đường áp suất đi qua cùng điểm
   });
-  $('chPress').innerHTML = chart({ id:2, h:440, xmax:ax.max, xstep:ax.step, xdiv, ymax:ayPr.max, ystep:ayPr.step, xTitle, labelAt:.38,
+  $('chPress').innerHTML = solochart({ id:2, h:440, xmax:ax.max, xstep:ax.step, xdiv, ymax:ayPr.max, ystep:ayPr.step, xTitle, labelAt:.38,
     title:escH(prName), unit:escH(prUnit), aria:'Đường áp suất theo lưu lượng và đường hệ thống',
     eff: effAct.length ? { max: effMax, perRow: effPerRow, title: 'Fan Total Eff %', series: effAct, label: { x: eL[0], y: eL[1] } } : null,
     series: sysSeries.concat(cs.map((c, k) => ({ pts: startOff(c.draw.map(p => [toH(p), pf(p)]), ayPr.max), end: lab(k) }))),
@@ -773,11 +861,11 @@ function render(){
   $('shTag').textContent = i.tag; $('shTagBox').hidden = !i.tag;
   $('shModel').textContent = model; $('shRpm').textContent = i.speedCustom;   // để trống = không in tốc độ
   const basisTxt = i.basis === 'static' ? 'tĩnh' : 'toàn phần';
-  const duty = (q, p, kw) => `${Math.round(q)} M3/HR @ ${num(p, p < 100 ? 1 : 0)} PA @ Fan: ${kw} kW`;
+  const duty = (q, p, kw) => `${Math.round(q)} M3/HR @ ${num(p, p < 100 ? 1 : 0)} PA${kw ? ` @ Fan: ${kw} kW` : ''}`;
   const pTxt = p => num(p, p < 100 ? 1 : 0);
   $('shSub').textContent = C2
-    ? `Duty : ${Math.round(i.Qh)}/${Math.round(i.Qh2)} M3/HR @ ${pTxt(i.P)}/${pTxt(i.P2)} PA @ Fan: ${C1.mot.chosen}/${C2.mot.chosen} kW`
-    : `Duty : ${duty(i.Qh, i.P, mot.chosen)}`;
+    ? `Duty : ${Math.round(i.Qh)}/${est2 && !q2In ? '-' : Math.round(i.Qh2)} M3/HR @ ${pTxt(i.P)}/${est2 && !p2In ? '-' : pTxt(i.P2)} PA${i.motor || i.motor2 ? ` @ Fan: ${i.motor || '-'}/${i.motor2 || '-'} kW` : ''}`
+    : `Duty : ${duty(i.Qh, i.P, i.motor)}`;
 
   // ---- khối kết quả trên màn hình
   const kv = (t, v, u) => `<div><dt>${t}</dt><dd>${v}${u ? `<small>${u}</small>` : ''}</dd></div>`;
@@ -826,6 +914,12 @@ function render(){
   if (mot.manual && mot.chosen < mot.need) notes.push({ t:'warn', h:`Động cơ ${mot.chosen} kW nhỏ hơn công suất cần ${num(mot.need,2)} kW tại điểm làm việc.` });
   else if (mot.manual && mot.chosen < mot.req) notes.push({ t:'warn', h:`Động cơ ${mot.chosen} kW thấp hơn mức khuyến nghị ${mot.std} kW, có thể quá tải khi hệ thống ống thông thoáng hơn dự tính.` });
   if (best.dw === 2) notes.push({ t:'info', h:'Lưu lượng lớn so với áp suất, chương trình chọn quạt 2 cửa hút (DWDI).' });
+  if (solo){
+    $('shModel').textContent = i.modelCustom; $('result').innerHTML = ''; $('duty2Info').textContent = '';
+    $('shSub').textContent = 'Duty : ' + [hasQ && `${Math.round(i.Qh)}${q2In ? '/' + Math.round(q2In) : ''} M3/HR`, hasP && `${i.P}${p2In ? '/' + p2In : ''} PA`, hasK && `Fan: ${i.motor} kW`].filter(Boolean).join(' @ ');
+    setNotes([{ t:'info', h:'Đường cong đang vẽ tham khảo. Nhập đủ lưu lượng và áp suất để có điểm làm việc và model quạt.' }]);
+    return;
+  }
   setNotes(notes);
   last = { best, mot, mot2: C2 && C2.mot, dual: !!C2, i, model };
 }
@@ -1072,7 +1166,7 @@ $('logoBtn').addEventListener('click', () => $('logoFile').click());$('logoDel')
     const n = st.files.length;
     $('fdCount').textContent = n ? `${n} file PDF` : '';
     $('fdList').innerHTML = n ? st.files.map((f, i) =>
-      `<li><div class="fd-ico" aria-hidden="true">PDF</div><div class="fd-txt"><b title="${eh(f.name)}.pdf">${eh(f.name)}.pdf</b><small>${eh(f.meta)}</small></div>
+      `<li data-i="${i}"><div class="fd-grip" aria-hidden="true" title="Giữ và kéo để đổi thứ tự">&#8942;&#8942;</div><div class="fd-ico" aria-hidden="true">PDF</div><div class="fd-txt"><b title="${eh(f.name)}.pdf">${eh(f.name)}.pdf</b><small>${eh(f.meta)}</small></div>
        <div class="fd-act"><button type="button" data-a="open" data-i="${i}" title="Xem PDF">Xem</button><button type="button" data-a="load" data-i="${i}" title="Nạp lại thông số vào form">Nạp</button><button type="button" data-a="del" data-i="${i}" title="Xoá file này" aria-label="Xoá ${eh(f.name)}">&times;</button></div></li>`).join('')
       : '<li class="fd-empty">Chưa có file nào. Nhập thông số rồi bấm <b>Save PDF</b>, file sẽ nằm ở đây.</li>';
     $('fdZip').disabled = $('fdMerge').disabled = $('fdClear').disabled = !n;
@@ -1097,12 +1191,141 @@ $('logoBtn').addEventListener('click', () => $('logoFile').click());$('logoDel')
     let base = safe(last.model), name = base, k = 2;
     while (st.files.some(f => f.name.toLowerCase() === name.toLowerCase())) name = base + '_' + (k++);
     const i = last.i;
-    const meta = `${last.dual ? '2 điểm · ' : ''}${Math.round(i.Qh)} m³/h · ${Math.round(i.P)} Pa · ${last.mot.chosen} kW · ${$('shRpm').textContent || Math.round(i.rpm) + ' Rpm'}`;
+    const meta = `${last.dual ? '2 điểm · ' : ''}${Math.round(i.Qh)} m³/h · ${Math.round(i.P)} Pa · ${last.mot.chosen} kW · ${$('shRpm').textContent || Math.round(i.rpm)}`;
     st.files.push({ id: Date.now() + '_' + Math.random().toString(36).slice(2, 6), name, meta, snap: snapshot(), form: formState() });
     disarm(); persist(); view();
     msg(saveFail ? `Đã thêm ${name}.pdf vào thư mục. Bộ nhớ trình duyệt đầy nên danh sách sẽ mất khi tải lại trang, hãy Export folder sớm.` : `Đã thêm ${name}.pdf vào thư mục.`, saveFail ? 'warn' : 'ok');
     const li = $('fdList').lastElementChild; if (li && li.scrollIntoView) li.scrollIntoView({ block: 'nearest' });
   }
+
+
+  /* ---- nhập Excel: mỗi dòng = 1 phiếu, lưu PDF vào thư mục theo đúng thứ tự dòng ---- */
+  const norm = v => String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
+  const toNum = v => {
+    if (typeof v === 'number') return v;
+    let t = String(v == null ? '' : v).trim().replace(/\s/g, '');
+    if (!t) return NaN;
+    if (t.includes(',') && t.includes('.')) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+    else if (t.includes(',')) t = t.replace(',', '.');
+    return /^-?\d*\.?\d+$/.test(t) ? parseFloat(t) : NaN;
+  };
+  const numList = (v, thousands) => {
+    if (typeof v === 'number') return [v];
+    return String(v == null ? '' : v).split(/\s*\/\s*/).map(t => {
+      t = t.trim(); if (thousands && /^[1-9]\d{0,2}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+      return toNum(t);
+    }).slice(0, 2);
+  };
+  const speedInfo = v => {                                                // "6P/4P" hoặc "1320" hoặc 960
+    const raw = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); if (!raw) return { label: '', rpm: NaN, poles: NaN };
+    const first = raw.split('/')[0].trim(), pm = first.match(/^(\d+)\s*p$/i);
+    let poles = pm ? +pm[1] : NaN, rpm = NaN;
+    if (isNaN(poles)){ const x = toNum(first); if (x >= 200) rpm = x; else if (POLES[x]) poles = x; }
+    if (!isNaN(poles) && POLES[poles]) rpm = POLES[poles];
+    return { label: typeof v === 'number' && v >= 200 ? `${raw} ` : raw, rpm, poles };
+  };
+  const COLS = { model: /^(model|ten quat|kieu quat)/, q: /(luu luong|airflow|air flow|m3\/h)/, p: /(ap suat|pressure|\(pa\))/, rpm: /(toc do|speed|v\/p|rpm)/, kw: /(cong suat|power|\(kw\))/, v: /(dien ap|voltage|\bvac\b|\(v\))/ };
+  function parseSheet(rows, hidden, isY){
+    hidden = hidden || new Set();
+    let hr = -1, map = null;
+    for (let r = 0; r < Math.min(rows.length, 25); r++){
+      const m = {};
+      rows[r].forEach((c, ci) => { if (norm(c) === 'model' && m.model == null) m.model = ci; });     // mốc: cột Model
+      if (m.model == null) continue;
+      rows[r].forEach((c, ci) => {
+        if (ci <= m.model || hidden.has(ci)) return;                                                                  // bỏ mọi cột bên trái Model (yêu cầu khách hàng...)
+        const t = norm(c); if (!t) return; for (const k in COLS) if (k !== 'model' && !(k in m) && COLS[k].test(t)) m[k] = ci;
+      });
+      if (m.model != null && m.q != null && m.p != null && (!map || Object.keys(m).length > Object.keys(map).length)){ map = m; hr = r; }
+    }
+    if (!map) return null;
+    const out = [];
+    // có ô màu vàng ở vùng dữ liệu thì CHỈ lấy ô màu vàng, ô khác coi như không có
+    let yellowMode = false;
+    if (isY) for (let r = hr + 1; r < rows.length && !yellowMode; r++) if (isY(r, map.model)) yellowMode = true;
+    for (let r = hr + 1; r < rows.length; r++){
+      if (yellowMode && !isY(r, map.model)) continue;
+      const R = (yellowMode ? rows[r].map((v, ci) => isY(r, ci) ? v : '') : rows[r]), model = String(R[map.model] == null ? '' : R[map.model]).replace(/\s+/g, ' ').trim();
+      const q = numList(R[map.q], true), pa = numList(R[map.p], true), kw = map.kw != null ? numList(R[map.kw]) : [];
+      if (!model && isNaN(q[0]) && isNaN(pa[0])) continue;               // dòng trống
+      const sp = map.rpm != null ? speedInfo(R[map.rpm]) : { label: '', rpm: NaN, poles: NaN };
+      out.push({ row: r + 1, model, q, pa, kw, sp, volt: map.v != null ? numList(R[map.v])[0] : NaN });
+    }
+    return { out, map, hr, yellowMode, hasRpm: map.rpm != null, hasKw: map.kw != null };
+  }
+  // Excel có thể lưu một giá trị nhưng hiển thị số khác (định dạng, công thức): ưu tiên số người dùng nhìn thấy
+  function shown(raw, fmt){
+    return raw.map((row, r) => row.map((v, c) => {
+      if (typeof v !== 'number') return v;
+      const w = String((fmt[r] || [])[c] == null ? '' : fmt[r][c]).replace(/\s/g, '');
+      let t = w;
+      if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) t = t.replace(/,/g, ''); else if (/^-?\d+,\d+$/.test(t)) t = t.replace(',', '.');
+      if (!/^-?\d*\.?\d+$/.test(t)) return v;
+      const f = parseFloat(t), dec = (t.split('.')[1] || '').length;
+      return Math.abs(f - v) > 0.5 * Math.pow(10, -dec) + 1e-9 ? f : v;
+    }));
+  }
+  function loadXlsx(){
+    if (window.XLSX) return Promise.resolve(window.XLSX);
+    return new Promise((ok, no) => {
+      const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+      sc.onload = () => window.XLSX ? ok(window.XLSX) : no(); sc.onerror = no; document.head.appendChild(sc);
+    });
+  }
+  async function importExcel(file){
+    let X; try { X = await loadXlsx(); } catch (_) { msg('Không tải được thư viện đọc Excel (cần internet lần đầu). Kiểm tra mạng rồi thử lại.', 'warn'); return; }
+    let parsed = null;
+    try {
+      const wb = X.read(await file.arrayBuffer(), { type: 'array', cellStyles: true });
+      for (const n of wb.SheetNames){
+        const ws = wb.Sheets[n], opt = { header: 1, defval: '' };
+        const rows = shown(X.utils.sheet_to_json(ws, { ...opt, raw: true }), X.utils.sheet_to_json(ws, { ...opt, raw: false }));
+        const hidden = new Set((ws['!cols'] || []).map((c, i) => c && c.hidden ? i : -1).filter(i => i >= 0));
+        const rg = X.utils.decode_range(ws['!ref'] || 'A1'), r0 = rg.s.r, c0 = rg.s.c;
+        const isY = (ri, ci) => {
+          const c = ws[X.utils.encode_cell({ r: r0 + ri, c: c0 + ci })], f = c && c.s, col = f && f.fgColor;
+          if (!col || f.patternType !== 'solid') return false;
+          if (col.indexed === 13 || col.indexed === 5) return true;                      // vàng trong bảng màu cũ
+          const h = String(col.rgb || '').slice(-6);
+          if (!/^[0-9a-f]{6}$/i.test(h)) return false;
+          const R = parseInt(h.slice(0, 2), 16), G = parseInt(h.slice(2, 4), 16), B = parseInt(h.slice(4), 16);
+          return R >= 200 && G >= 190 && B <= 140 && Math.abs(R - G) <= 60;
+        };
+        parsed = parseSheet(rows, hidden, isY); if (parsed) parsed.out.forEach(o => { o.row += r0; });     // số dòng đúng như trong Excel
+        if (parsed && parsed.out.length){ const L = i => X.utils.encode_col(c0 + i), m = parsed.map;
+          parsed.cols = `Model=${L(m.model)}, Lưu lượng=${L(m.q)}, Áp suất=${L(m.p)}` + (m.rpm != null ? `, Tốc độ=${L(m.rpm)}` : '') + (m.kw != null ? `, Công suất=${L(m.kw)}` : '') + (m.v != null ? `, Điện áp=${L(m.v)}` : '');
+          break; }
+      }
+    } catch (_) { msg('Không đọc được file này. Hãy kiểm tra đây có đúng là file Excel (.xlsx, .xls, .csv) không.', 'warn'); return; }
+    if (!parsed || !parsed.out.length){ msg('Không tìm thấy dòng tiêu đề có Model, Lưu lượng và Áp suất. Kiểm tra lại tên các cột.', 'warn'); return; }
+    const ok = [], bad = [];
+    let n = 0;
+    for (const r of parsed.out){
+      if (!r.model) { bad.push(`dòng ${r.row} thiếu Model`); continue; }
+      if (!(r.q[0] > 0) || !(r.pa[0] > 0)){ bad.push(`dòng ${r.row} (${r.model}) thiếu lưu lượng hoặc áp suất`); continue; }
+      const pos = x => x > 0 ? x : '';
+      ['inEff','inEff2','inTag'].forEach(id => $(id).value = '');
+      $('inModel').value = r.model; $('inSpeedLabel').value = r.sp.label;      // tốc độ hiển thị in trên phiếu
+      $('inQ').value = r.q[0]; $('inP').value = r.pa[0]; $('inMotor').value = pos(r.kw[0]);
+      $('inQ2').value = pos(r.q[1]); $('inP2').value = pos(r.pa[1]); $('inMotor2').value = pos(r.kw[1]);   // điểm làm việc 2
+      if (r.sp.poles && [...$('inPoles').options].some(o => +o.value === r.sp.poles)) $('inPoles').value = r.sp.poles;
+      if (r.sp.rpm > 0) $('inRpm').value = r.sp.rpm;
+      if (r.volt > 0 && [...$('inV').options].some(o => +o.value === r.volt)) $('inV').value = r.volt;
+      msg(`Đang xử lý ${++n}/${parsed.out.length}: ${r.model}…`, '');
+      const before = st.files.length;
+      await savePdf();
+      if (st.files.length === before){ bad.push(`dòng ${r.row} (${r.model}) không đủ thông số hợp lệ`); continue; }
+      const f = st.files[st.files.length - 1];
+      let nm = safe(`${String(ok.length + 1).padStart(2, '0')}_${r.model}`), c = 2;
+      while (st.files.some(x => x !== f && x.name.toLowerCase() === nm.toLowerCase())) nm = safe(`${String(ok.length + 1).padStart(2, '0')}_${r.model}`) + '_' + (c++);
+      f.name = nm; ok.push(r);
+      await new Promise(res => setTimeout(res, 0));                       // nhường trình duyệt cập nhật giao diện
+    }
+    persist(); view();
+    msg(`Đã tạo ${ok.length} file PDF từ Excel` + (bad.length ? `, bỏ qua ${bad.length}: ${bad.slice(0, 4).join('; ')}${bad.length > 4 ? '…' : ''}.` : '.') + (parsed.hasRpm ? '' : ' (File không có cột Tốc độ nên dùng tốc độ đang nhập.)') + ` Đã đọc cột: ${parsed.cols}.` + (parsed.yellowMode ? ' Chỉ lấy các ô màu vàng.' : ' Không thấy ô màu vàng nên đọc theo cột.'), bad.length ? 'warn' : 'ok');
+  }
+  $('btnXls').addEventListener('click', () => $('xlsFile').click());
+  $('xlsFile').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) await importExcel(f); });
 
   function download(blob, fname){
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click(); a.remove();
@@ -1120,6 +1343,48 @@ $('logoBtn').addEventListener('click', () => $('logoFile').click());$('logoDel')
   $('btnSave').addEventListener('click', savePdf);
   $('fdName').addEventListener('input', () => { st.folder = $('fdName').value; persist(); });
   $('fdLogo').addEventListener('click', () => $('logoFile').click());
+  /* kéo thả để đổi thứ tự file (chuột: kéo cả dòng; cảm ứng: kéo bằng dấu ⋮⋮) */
+  $('fdList').addEventListener('pointerdown', e => {
+    const li = e.target.closest('li[data-i]'); if (!li || e.target.closest('button')) return;
+    if (e.pointerType === 'touch' && !e.target.closest('.fd-grip')) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const list = $('fdList'), all = [...list.querySelectorAll('li[data-i]')];
+    const from = all.indexOf(li), y0 = e.clientY;
+    const rects = all.map(x => x.getBoundingClientRect());           // vị trí gốc, chốt một lần lúc bắt đầu kéo
+    const pitch = all.length > 1 ? rects[1].top - rects[0].top : rects[0].height + 6;
+    const baseTop = all[0].offsetTop, h = rects[from].height;
+    let moving = false, pos = from, ph = null;
+    const move = ev => {
+      const dy = ev.clientY - y0;
+      if (!moving){
+        if (Math.abs(dy) < 5) return;
+        moving = true; list.classList.add('is-sorting'); li.classList.add('dragging');
+        ph = document.createElement('div'); ph.className = 'fd-slot'; ph.style.height = h + 'px'; list.appendChild(ph);
+        try { li.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      li.style.transform = `translateY(${dy}px) scale(1.02)`;
+      // ô đích = vị trí mà tâm dòng đang kéo rơi vào
+      const centre = rects[from].top + rects[from].height / 2 + dy;
+      pos = Math.max(0, Math.min(all.length - 1, Math.floor((centre - rects[0].top) / pitch)));
+      all.forEach((x, o) => {
+        if (x === li) return;
+        const k = o > from ? o - 1 : o, now = k >= pos ? k + 1 : k;     // k = thứ tự trong các dòng còn lại
+        x.style.transform = now === o ? '' : `translateY(${(now - o) * pitch}px)`;
+      });
+      ph.style.top = (baseTop + pos * pitch) + 'px';
+    };
+    const up = () => {
+      li.removeEventListener('pointermove', move); li.removeEventListener('pointerup', up); li.removeEventListener('pointercancel', up);
+      if (!moving) return;
+      list.classList.remove('is-sorting'); li.classList.remove('dragging');
+      all.forEach(x => x.style.transform = ''); ph.remove();
+      if (pos !== from){
+        const [f] = st.files.splice(from, 1); st.files.splice(pos, 0, f);
+        persist(); view(); msg(`Đã chuyển ${f.name}.pdf lên vị trí ${pos + 1}.`, 'ok');
+      }
+    };
+    li.addEventListener('pointermove', move); li.addEventListener('pointerup', up); li.addEventListener('pointercancel', up);
+  });
   $('fdList').addEventListener('click', async e => {
     const b = e.target.closest('button[data-a]'); if (!b) return;
     const i = +b.dataset.i, f = st.files[i]; if (!f) return;
