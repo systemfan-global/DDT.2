@@ -270,7 +270,7 @@ details .fld{margin-top:8px}
       <label class="fld"><span>Chữ biểu đồ áp suất (dòng 1)</span><div class="inp"><input id="inPrTitle" type="text" placeholder="Fan Static Pressure" value=""></div></label>
       <label class="fld"><span>Chữ biểu đồ áp suất (dòng 2)</span><div class="inp"><input id="inPrUnit" type="text" placeholder="Pa" value=""></div></label>
       <label class="fld"><span>Tốc độ hiển thị</span><div class="inp"><input id="inSpeedLabel" type="text" list="speedList" placeholder="Để trống = không in" value="">
-        <datalist id="speedList"><option value="4P"><option value="6P"><option value="4P/6P"><option value="1460"><option value="970"><option value="1460/970 Rpm"></datalist></div></label>
+        <datalist id="speedList"><option value="4P"><option value="6P"><option value="4P/6P"><option value="1460"><option value="970"><option value="1460/970"></datalist></div></label>
       <label class="fld"><span>Dự án</span><div class="inp"><input id="inProj" type="text" value="Fan Selection"></div></label>
       <label class="fld"><span>Mã hàng</span><div class="inp"><input id="inItem" type="text" value="Temp 1"></div></label>
       <label class="fld"><span>Báo giá</span><div class="inp"><input id="inQuote" type="text" value="Temp"></div></label>
@@ -1222,10 +1222,10 @@ $('logoBtn').addEventListener('click', () => $('logoFile').click());$('logoDel')
     let poles = pm ? +pm[1] : NaN, rpm = NaN;
     if (isNaN(poles)){ const x = toNum(first); if (x >= 200) rpm = x; else if (POLES[x]) poles = x; }
     if (!isNaN(poles) && POLES[poles]) rpm = POLES[poles];
-    return { label: typeof v === 'number' && v >= 200 ? `${raw} ` : raw, rpm, poles };
+    return { label: typeof v === 'number' && v >= 200 ? String(raw) : raw, rpm, poles };
   };
   const COLS = { model: /^(model|ten quat|kieu quat)/, q: /(luu luong|airflow|air flow|m3\/h)/, p: /(ap suat|pressure|\(pa\))/, rpm: /(toc do|speed|v\/p|rpm)/, kw: /(cong suat|power|\(kw\))/, v: /(dien ap|voltage|\bvac\b|\(v\))/ };
-  function parseSheet(rows, hidden, isY){
+  function parseSheet(rows, hidden, isY, hiddenRows){
     hidden = hidden || new Set();
     let hr = -1, map = null;
     for (let r = 0; r < Math.min(rows.length, 25); r++){
@@ -1244,6 +1244,7 @@ $('logoBtn').addEventListener('click', () => $('logoFile').click());$('logoDel')
     let yellowMode = false;
     if (isY) for (let r = hr + 1; r < rows.length && !yellowMode; r++) if (isY(r, map.model)) yellowMode = true;
     for (let r = hr + 1; r < rows.length; r++){
+      if (hiddenRows && hiddenRows.has(r)) continue;                       // dòng bị lọc/ẩn trong Excel thì bỏ qua
       if (yellowMode && !isY(r, map.model)) continue;
       const R = (yellowMode ? rows[r].map((v, ci) => isY(r, ci) ? v : '') : rows[r]), model = String(R[map.model] == null ? '' : R[map.model]).replace(/\s+/g, ' ').trim();
       const q = numList(R[map.q], true), pa = numList(R[map.p], true), kw = map.kw != null ? numList(R[map.kw]) : [];
@@ -1272,9 +1273,48 @@ $('logoBtn').addEventListener('click', () => $('logoFile').click());$('logoDel')
       sc.onload = () => window.XLSX ? ok(window.XLSX) : no(); sc.onerror = no; document.head.appendChild(sc);
     });
   }
+
+  /* bảng xem trước: cho người dùng thấy chính xác web đã đọc gì (sheet, dòng, số liệu) trước khi tạo PDF */
+  function previewExcel(file, cands){
+    return new Promise(done => {
+      const ov = document.createElement('div');
+      ov.style.cssText = 'position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px';
+      const box = document.createElement('div');
+      box.style.cssText = 'background:var(--panel,#fff);color:inherit;border-radius:10px;max-width:880px;width:100%;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.35);font-size:13px';
+      ov.appendChild(box); document.body.appendChild(ov);
+      let cur = cands[0];
+      const fmt = a => a.filter(x => x > 0 || x === 0).map(x => isNaN(x) ? '' : x).join('/');
+      const d = new Date(file.lastModified || Date.now()), pad = n => String(n).padStart(2, '0');
+      const inp = (cls, k, val, w) => `<input class="${cls}" data-k="${k}" value="${eh(val)}" style="width:${w};padding:3px 5px;font:inherit;border:1px solid rgba(128,128,128,.45);border-radius:5px;background:transparent;color:inherit">`;
+      const collect = () => {                                                      // ghi các ô đã sửa trở lại dữ liệu
+        box.querySelectorAll('tbody tr').forEach((tr, k) => {
+          const r = cur.out[k]; if (!r) return;
+          const g = c => tr.querySelector(`[data-k="${c}"]`).value;
+          r.model = g('model').replace(/\s+/g, ' ').trim(); r.q = numList(g('q'), true); r.pa = numList(g('pa'), true);
+          r.sp = speedInfo(g('sp')); r.kw = numList(g('kw')); r.volt = numList(g('v'))[0];
+        });
+      };
+      const draw = () => {
+        const rows = cur.out.map((r, k) => `<tr><td>${r.row}</td><td>${inp('', 'model', r.model, '150px')}${r.f ? ' <span title="Ô này là công thức, web đọc giá trị đã lưu trong file">ƒ</span>' : ''}</td><td>${inp('', 'q', fmt(r.q), '88px')}</td><td>${inp('', 'pa', fmt(r.pa), '72px')}</td><td>${inp('', 'sp', r.sp.label, '64px')}</td><td>${inp('', 'kw', fmt(r.kw), '58px')}</td><td>${inp('', 'v', isNaN(r.volt) ? '' : r.volt, '48px')}</td><td><button type="button" data-del="${k}" title="Bỏ dòng này" style="border:0;background:transparent;color:inherit;font-size:16px;cursor:pointer">&times;</button></td></tr>`).join('');
+        const sel = cands.length > 1 ? `Sheet: <select id="xlsSheet">${cands.map((c, i) => `<option value="${i}"${c === cur ? ' selected' : ''}>${eh(c.sheet)} (${c.out.length} dòng)</option>`).join('')}</select>` : `Sheet: <b>${eh(cur.sheet)}</b>`;
+        const sk = cur.skipped && cur.skipped.length ? `<br><b>Sheet khác trong file nhưng web không nhận ra bảng:</b> ${cur.skipped.map(eh).join(', ')}. Nếu bảng đúng nằm ở đó, hãy sao chép nó sang một sheet mới có dòng tiêu đề Model, Lưu lượng, Áp suất.` : '';
+        box.innerHTML = `<div style="padding:14px 16px 8px"><b>Xem trước dữ liệu đọc từ Excel</b> (có thể sửa trực tiếp)<div style="margin-top:6px;color:var(--muted,#666)">File: <b>${eh(file.name)}</b> · lưu lần cuối ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())} · ${sel}<br>${eh(cur.cols || '')}${cur.yellowMode ? ' · chỉ lấy ô màu vàng' : ' · không thấy ô màu vàng, đọc theo cột'}${sk}</div>
+          <div style="margin-top:6px;color:var(--muted,#666)">Sửa ô nào cũng được, bấm &times; để bỏ dòng. Quạt 2 cấp ghi dạng <b>30000/45000</b>. Nếu khác Excel bạn đang xem, hãy lưu file (Ctrl+S) rồi chọn lại.</div></div>
+          <div style="overflow:auto;padding:0 16px"><table style="border-collapse:collapse;min-width:560px"><thead><tr style="text-align:left;position:sticky;top:0;background:var(--panel,#fff)"><th>Dòng</th><th>Model</th><th>m³/h</th><th>Pa</th><th>Tốc độ</th><th>kW</th><th>V</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+          <div style="padding:12px 16px;display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn alt" id="xlsNo">Huỷ</button><button type="button" class="btn" id="xlsGo">Tạo ${cur.out.length} file PDF</button></div>`;
+        box.querySelectorAll('td,th').forEach(c => c.style.cssText += ';padding:3px 6px;border-bottom:1px solid rgba(128,128,128,.25)');
+        const sh = box.querySelector('#xlsSheet'); if (sh) sh.onchange = () => { collect(); cur = cands[+sh.value]; draw(); };
+        box.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { collect(); cur.out.splice(+b.dataset.del, 1); draw(); });
+        box.querySelector('#xlsNo').onclick = () => { ov.remove(); done(null); };
+        box.querySelector('#xlsGo').onclick = () => { collect(); ov.remove(); cur.out = cur.out.filter(r => r.model); done(cur); };
+      };
+      draw();
+    });
+  }
+
   async function importExcel(file){
     let X; try { X = await loadXlsx(); } catch (_) { msg('Không tải được thư viện đọc Excel (cần internet lần đầu). Kiểm tra mạng rồi thử lại.', 'warn'); return; }
-    let parsed = null;
+    let parsed = null; const cands = [];
     try {
       const wb = X.read(await file.arrayBuffer(), { type: 'array', cellStyles: true });
       for (const n of wb.SheetNames){
@@ -1291,13 +1331,20 @@ $('logoBtn').addEventListener('click', () => $('logoFile').click());$('logoDel')
           const R = parseInt(h.slice(0, 2), 16), G = parseInt(h.slice(2, 4), 16), B = parseInt(h.slice(4), 16);
           return R >= 200 && G >= 190 && B <= 140 && Math.abs(R - G) <= 60;
         };
-        parsed = parseSheet(rows, hidden, isY); if (parsed) parsed.out.forEach(o => { o.row += r0; });     // số dòng đúng như trong Excel
+        const hiddenRows = new Set((ws['!rows'] || []).map((x, i) => x && x.hidden ? i - r0 : -1).filter(i => i >= 0));
+        parsed = parseSheet(rows, hidden, isY, hiddenRows); if (parsed) parsed.out.forEach(o => { o.row += r0; const mc = ws[X.utils.encode_cell({ r: o.row - 1, c: c0 + parsed.map.model })]; o.f = !!(mc && mc.f); });     // số dòng đúng như trong Excel
         if (parsed && parsed.out.length){ const L = i => X.utils.encode_col(c0 + i), m = parsed.map;
           parsed.cols = `Model=${L(m.model)}, Lưu lượng=${L(m.q)}, Áp suất=${L(m.p)}` + (m.rpm != null ? `, Tốc độ=${L(m.rpm)}` : '') + (m.kw != null ? `, Công suất=${L(m.kw)}` : '') + (m.v != null ? `, Điện áp=${L(m.v)}` : '');
-          break; }
+          parsed.sheet = n; cands.push(parsed); }
       }
+      const skipped = wb.SheetNames.filter(n => !cands.some(c => c.sheet === n));
+      cands.forEach(c => { c.skipped = skipped; });
+      parsed = cands[0] || null;
     } catch (_) { msg('Không đọc được file này. Hãy kiểm tra đây có đúng là file Excel (.xlsx, .xls, .csv) không.', 'warn'); return; }
     if (!parsed || !parsed.out.length){ msg('Không tìm thấy dòng tiêu đề có Model, Lưu lượng và Áp suất. Kiểm tra lại tên các cột.', 'warn'); return; }
+    parsed = await previewExcel(file, cands);                              // xem trước đúng những gì đã đọc
+    if (!parsed){ msg('Đã huỷ, chưa tạo file nào.', ''); return; }
+    if (st.files.length && confirm(`Thư mục đang có ${st.files.length} file.\n\nOK = XOÁ hết file cũ rồi nhập từ Excel mới.\nHuỷ = giữ file cũ và thêm file mới vào cuối.`)){ st.files.length = 0; persist(); view(); }
     const ok = [], bad = [];
     let n = 0;
     for (const r of parsed.out){
@@ -1318,11 +1365,12 @@ $('logoBtn').addEventListener('click', () => $('logoFile').click());$('logoDel')
       const f = st.files[st.files.length - 1];
       let nm = safe(`${String(ok.length + 1).padStart(2, '0')}_${r.model}`), c = 2;
       while (st.files.some(x => x !== f && x.name.toLowerCase() === nm.toLowerCase())) nm = safe(`${String(ok.length + 1).padStart(2, '0')}_${r.model}`) + '_' + (c++);
-      f.name = nm; ok.push(r);
+      f.name = nm; ok.push(r); r.fname = nm;
       await new Promise(res => setTimeout(res, 0));                       // nhường trình duyệt cập nhật giao diện
     }
     persist(); view();
-    msg(`Đã tạo ${ok.length} file PDF từ Excel` + (bad.length ? `, bỏ qua ${bad.length}: ${bad.slice(0, 4).join('; ')}${bad.length > 4 ? '…' : ''}.` : '.') + (parsed.hasRpm ? '' : ' (File không có cột Tốc độ nên dùng tốc độ đang nhập.)') + ` Đã đọc cột: ${parsed.cols}.` + (parsed.yellowMode ? ' Chỉ lấy các ô màu vàng.' : ' Không thấy ô màu vàng nên đọc theo cột.'), bad.length ? 'warn' : 'ok');
+    const rd = ok.map(r => `${r.fname}: dòng Excel ${r.row}, ${r.q.filter(x => x > 0).join('/')} m³/h, ${r.pa.filter(x => x > 0).join('/')} Pa`);
+    msg(`Đã tạo ${ok.length} file PDF từ Excel` + (bad.length ? `, bỏ qua ${bad.length}: ${bad.slice(0, 4).join('; ')}${bad.length > 4 ? '…' : ''}.` : '.') + (parsed.hasRpm ? '' : ' (File không có cột Tốc độ nên dùng tốc độ đang nhập.)') + ` Đã đọc cột: ${parsed.cols}. Dòng đã đọc: ${rd.slice(0, 10).join(' | ')}${rd.length > 10 ? ' …' : ''}.` + (parsed.yellowMode ? ' Chỉ lấy các ô màu vàng.' : ' Không thấy ô màu vàng nên đọc theo cột.'), bad.length ? 'warn' : 'ok');
   }
   $('btnXls').addEventListener('click', () => $('xlsFile').click());
   $('xlsFile').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) await importExcel(f); });
